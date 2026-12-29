@@ -234,10 +234,13 @@ def _evidence_passages(articles: List[dict], *, max_chars: int = 12000) -> str:
             str(art.get("abstract") or ""),
         ]
         body = max(candidates, key=len)
-        block = f"[{idx}] {title}\n{body}"
+        # Truncate before the budget check: counting the untruncated block
+        # meant one article longer than max_chars produced no passages at
+        # all, and apply_claim_filter then kept every claim unverified.
+        block = f"[{idx}] {title}\n{body}"[:3000]
         if used + len(block) > max_chars:
             break
-        blocks.append(block[:3000])
+        blocks.append(block)
         used += len(block)
     return "\n\n".join(blocks)
 

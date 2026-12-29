@@ -33,6 +33,20 @@ def test_evidence_passages_prefers_answer_body():
     assert "[1] T" in text and "long answer" in text
 
 
+def test_evidence_passages_long_article_still_yields_passages():
+    # One article longer than the whole budget: its truncated block must
+    # still be used, or the claim filter keeps every claim unverified.
+    text = cf._evidence_passages([{"title": "Long", "answer_body": "evidence " * 2000}])
+    assert text.startswith("[1] Long")
+    assert len(text) == 3000
+
+
+def test_evidence_passages_budget_counts_truncated_blocks():
+    arts = [{"title": f"T{i}", "answer_body": "x" * 5000} for i in range(5)]
+    text = cf._evidence_passages(arts)
+    assert text.count("] T") == 4  # 4 truncated blocks fit the 12000 budget
+
+
 def test_filter_disabled_strips_meta(monkeypatch):
     monkeypatch.setenv("AGENT_CLAIM_FILTER", "false")
     filtered, meta = cf.apply_claim_filter(state("Finding. Further research is needed."))
