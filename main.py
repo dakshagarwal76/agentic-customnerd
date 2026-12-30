@@ -212,5 +212,27 @@ async def agent_query(
     )
 
 
+@app.post("/agent/export_report")
+async def agent_export_report(payload: dict):
+    """Download an agent run result as a Markdown report.
+
+    Body: {"question": str, "result": <build_result_object output>}.
+    Stateless: exports the payload the caller already holds (e.g. from
+    the SSE end_output event), so no run storage is required.
+    """
+    from fastapi.responses import Response
+
+    from agent.report_export import run_result_to_markdown
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="JSON object body required")
+    result = payload.get("result") if isinstance(payload.get("result"), dict) else {}
+    return Response(
+        content=run_result_to_markdown(payload.get("question") or "", result),
+        media_type="text/markdown",
+        headers={"Content-Disposition": 'attachment; filename="agent-report.md"'},
+    )
+
+
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=DEFAULT_PORT)
